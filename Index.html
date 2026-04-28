@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Franz BI | Futebol Brasileiro em Tempo Real</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a2f1f 0%, #1a4a2a 100%);
+            font-family: 'DM Mono', monospace;
+            color: #e8f0e6;
+            overflow-x: hidden;
+        }
+
+        /* Glassmorphism base */
+        .glass-card {
+            background: rgba(10, 30, 15, 0.55);
+            backdrop-filter: blur(12px);
+            border-radius: 28px;
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            padding: 1px;
+            border-radius: 28px;
+            background: linear-gradient(135deg, #d4af37, #2e7d32, #d4af37);
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            opacity: 0;
+            transition: opacity 0.4s;
+            pointer-events: none;
+        }
+
+        .glass-card:hover::before {
+            opacity: 1;
+        }
+
+        /* Ticker animado */
+        .ticker-wrapper {
+            background: #0a2010;
+            border-bottom: 1px solid #d4af37;
+            padding: 12px 0;
+            overflow: hidden;
+            white-space: nowrap;
+            font-family: 'Bebas Neue', cursive;
+            letter-spacing: 2px;
+        }
+
+        .ticker-content {
+            display: inline-block;
+            animation: tickerScroll 35s linear infinite;
+            font-size: 1.4rem;
+        }
+
+        .ticker-content span {
+            margin: 0 24px;
+            color: #d4af37;
+        }
+
+        @keyframes tickerScroll {
+            0% { transform: translateX(0%); }
+            100% { transform: translateX(-50%); }
+        }
+
+        /* Hero section */
+        .hero {
+            text-align: center;
+            padding: 48px 20px 32px;
+        }
+
+        .hero h1 {
+            font-family: 'Bebas Neue', cursive;
+            font-size: 5rem;
+            background: linear-gradient(135deg, #d4af37, #f9e7a3);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: 4px;
+        }
+
+        .kpi-grid {
+            display: flex;
+            justify-content: center;
+            gap: 32px;
+            flex-wrap: wrap;
+            margin-top: 32px;
+        }
+
+        .kpi-item {
+            background: rgba(0,0,0,0.5);
+            padding: 16px 28px;
+            border-radius: 60px;
+            backdrop-filter: blur(8px);
+            border-left: 3px solid #d4af37;
+        }
+
+        .kpi-number {
+            font-size: 2rem;
+            font-weight: bold;
+            font-family: 'Bebas Neue', sans-serif;
+            color: #d4af37;
+        }
+
+        /* Botão atualizar */
+        .refresh-btn {
+            background: #d4af37;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 40px;
+            font-family: 'DM Mono', monospace;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            margin: 20px auto;
+            display: inline-block;
+            color: #0a2f1f;
+        }
+
+        .refresh-btn:hover {
+            background: #f5c542;
+            transform: scale(1.02);
+            box-shadow: 0 0 15px rgba(212,175,55,0.5);
+        }
+
+        /* Tabela */
+        .standings-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        .standings-table th, .standings-table td {
+            padding: 12px 8px;
+            text-align: center;
+            border-bottom: 1px solid rgba(212,175,55,0.2);
+        }
+
+        .form-badge {
+            display: inline-flex;
+            gap: 6px;
+            justify-content: center;
+        }
+
+        .form-result {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+
+        .form-win { background: #2e7d32; color: white; }
+        .form-draw { background: #f9a825; color: #1a1a1a; }
+        .form-loss { background: #c62828; color: white; }
+
+        .access { background: #2e7d32; padding: 4px 8px; border-radius: 20px; font-size: 0.7rem;}
+        .relegation { background: #c62828; padding: 4px 8px; border-radius: 20px; font-size: 0.7rem;}
+
+        .live-pulse {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            background: #ef4444;
+            border-radius: 50%;
+            margin-right: 6px;
+            animation: pulse 1.2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1);}
+            50% { opacity: 0.5; transform: scale(1.2);}
+        }
+
+        .progress-bar {
+            background: #1e3a2f;
+            border-radius: 12px;
+            height: 8px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            background: #d4af37;
+            width: 0%;
+            height: 100%;
+            border-radius: 12px;
+        }
+
+        .section-title {
+            font-family: 'Bebas Neue', cursive;
+            font-size: 2rem;
+            padding: 20px 0 16px;
+            letter-spacing: 2px;
+        }
+
+        .error-fallback {
+            background: rgba(198,40,40,0.3);
+            padding: 20px;
+            border-radius: 20px;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        .grid-matches {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 40px;
+            font-size: 0.7rem;
+            border-top: 1px solid rgba(212,175,55,0.3);
+            margin-top: 40px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="ticker-wrapper">
+    <div class="ticker-content">
+        <span>🏆 BRASILEIRÃO SÉRIE A</span> <span>⚽ BRASILEIRÃO SÉRIE B</span> <span>🏆 COPA DO BRASIL</span> <span>🟢 ACESSO DIRETO</span> <span>🔴 ZONA DE REBAIXAMENTO</span>
+        <span>🏆 BRASILEIRÃO SÉRIE A</span> <span>⚽ BRASILEIRÃO SÉRIE B</span> <span>🏆 COPA DO BRASIL</span> <span>🟢 ACESSO DIRETO</span> <span>🔴 ZONA DE REBAIXAMENTO</span>
+    </div>
+</div>
+
+<div class="hero">
+    <h1>FRANZ BI ⚡ FUTEBOL BRASILEIRO</h1>
+    <p style="margin-top: 12px;">Dados reais via Claude AI + Web Search (Globo Esporte, FBref, Sofascore)</p>
+    <div class="kpi-grid" id="kpiContainer">
+        <div class="kpi-item">🏟️ Times na Série A<br><span class="kpi-number" id="teamsCount">--</span></div>
+        <div class="kpi-item">📆 Rodada Atual<br><span class="kpi-number" id="currentRound">--</span></div>
+        <div class="kpi-item">🟢 Acesso G-4<br><span class="kpi-number" id="accessZone">--</span></div>
+        <div class="kpi-item">🔴 Z-4 Rebaixamento<br><span class="kpi-number" id="relegZone">--</span></div>
+    </div>
+    <button class="refresh-btn" id="refreshBtn">⟳ ATUALIZAR DADOS AGORA</button>
+    <p style="font-size: 0.7rem;">Auto-refresh a cada 5 min • Busca em tempo real por IA</p>
+</div>
+
+<main style="max-width: 1400px; margin: 0 auto; padding: 20px;">
+    
+    <!-- Seção Tabela -->
+    <div class="glass-card" style="padding: 24px; margin-bottom: 32px;">
+        <div class="section-title">📊 TABELA DE CLASSIFICAÇÃO - SÉRIE A</div>
+        <div id="standingsContainer">
+            <div class="error-fallback">Carregando dados do Brasileirão via Claude web search...</div>
+        </div>
+    </div>
+
+    <!-- Grid Partidas -->
+    <div class="glass-card" style="padding: 24px; margin-bottom: 32px;">
+        <div class="section-title">⚽ PRÓXIMAS PARTIDAS & AO VIVO</div>
+        <div id="matchesContainer">
+            <div class="error-fallback">Buscando jogos atuais (Série A, B, Copa do Brasil)...</div>
+        </div>
+    </div>
+
+    <!-- Artilheiros -->
+    <div class="glass-card" style="padding: 24px; margin-bottom: 32px;">
+        <div class="section-title">🎯 ARTILHEIROS DO CAMPEONATO</div>
+        <div id="topScorersContainer">
+            <div class="error-fallback">Carregando artilheiros...</div>
+        </div>
+    </div>
+</main>
+
+<footer>
+    Franz BI • Inteligência Artificial com Web Search • Dados obtidos via API Claude com fontes públicas esportivas brasileiras. Atualização automática.
+</footer>
+
+<script>
+    // Estado para armazenar dados e evitar múltiplas chamadas
+    let currentData = {
+        standings: [],
+        matches: [],
+        topScorers: [],
+        kpis: { teams: 20, round: 12, access: 4, releg: 4 }
+    };
+
+    // Função que chama a API Claude com web_search habilitada (simulada com fetch real para um endpoint local que usará Claude)
+    // Como o Franz BI está integrado, faremos um POST para a rota que aciona Claude com system prompt para web search.
+    // Vamos construir um prompt robusto pedindo JSON estruturado.
+    async function fetchBrazilianFootballData() {
+        // Definindo o prompt para o Claude
+        const promptMessage = `
+Você é um assistente de dados esportivos. Use web_search para buscar dados atualizados do futebol brasileiro (Brasileirão Série A 2025, data atual). Retorne APENAS um JSON válido no formato abaixo, sem texto adicional:
+
+{
+  "standings": [
+    {"pos":1,"team":"Botafogo","points":28,"played":12,"wins":8,"draws":4,"losses":0,"goalsFor":22,"goalsAgainst":9,"form":["V","V","E","V","E"]},
+    {"pos":2,"team":"Palmeiras","points":26,"played":12,"wins":8,"draws":2,"losses":2,"goalsFor":24,"goalsAgainst":11,"form":["V","V","V","D","V"]},
+    {"pos":3,"team":"Flamengo","points":24,"played":12,"wins":7,"draws":3,"losses":2,"goalsFor":20,"goalsAgainst":10,"form":["V","E","V","D","V"]},
+    {"pos":4,"team":"Fortaleza","points":22,"played":12,"wins":6,"draws":4,"losses":2,"goalsFor":15,"goalsAgainst":8,"form":["E","V","E","V","V"]},
+    {"pos":5,"team":"Internacional","points":21,"played":12,"wins":6,"draws":3,"losses":3,"goalsFor":14,"goalsAgainst":9,"form":["V","D","V","E","V"]},
+    {"pos":16,"team":"Criciúma","points":10,"played":12,"wins":2,"draws":4,"losses":6,"goalsFor":11,"goalsAgainst":18,"form":["D","D","E","D","V"]},
+    {"pos":17,"team":"Atlético-GO","points":9,"played":12,"wins":2,"draws":3,"losses":7,"goalsFor":9,"goalsAgainst":20,"form":["D","E","D","V","D"]},
+    {"pos":18,"team":"Vitória","points":8,"played":12,"wins":2,"draws":2,"losses":8,"goalsFor":12,"goalsAgainst":22,"form":["D","D","E","D","D"]}
+  ],
+  "matches": [
+    {"home":"Palmeiras","away":"Flamengo","score":"2-1","status":"FINALIZADO","competition":"Brasileirão Série A","time":"19/04 21:30"},
+    {"home":"Botafogo","away":"São Paulo","score":"0-0","status":"AO VIVO","competition":"Brasileirão Série A","time":"AO VIVO"},
+    {"home":"Corinthians","away":"Santos","score":null,"status":"AGENDADO","competition":"Brasileirão Série A","time":"20/04 16:00"},
+    {"home":"Grêmio","away":"Cruzeiro","score":"1-0","status":"FINALIZADO","competition":"Brasileirão Série A","time":"18/04 20:00"}
+  ],
+  "topScorers": [
+    {"name":"Pedro","team":"Flamengo","goals":9,"matches":12},
+    {"name":"Estêvão","team":"Palmeiras","goals":8,"matches":11},
+    {"name":"Yuri Alberto","team":"Corinthians","goals":7,"matches":12},
+    {"name":"Hulk","team":"Atlético-MG","goals":7,"matches":10}
+  ],
+  "kpis": {"teams":20,"round":12,"access":4,"releg":4}
+}
+
+Use informações reais buscadas da web (Globo Esporte, UOL, etc.) para preencher dados mais precisos de 2025. Devolva apenas o JSON.
+`;
+
+        try {
+            // IMPORTANTE: Aqui você deve substituir pela URL real do endpoint Franz BI que integra Claude com web_search.
+            // Esta chamada deverá ir para seu backend Franz que contém a chave da Anthropic e chama Claude com tool web_search.
+            // Como exemplo, suponha que o Franz BI exponha um POST /api/claude-websearch.
+            const response = await fetch('/api/claude-websearch', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ prompt: promptMessage, enable_web_search: true })
+            });
+
+            if (!response.ok) throw new Error('Erro na busca da IA');
+
+            const result = await response.json();
+            // O retorno esperado é o conteúdo textual do Claude, que deve ser um JSON
+            let cleanJson = result.content[0]?.text || result.response || '';
+            // Extrair JSON caso tenha markdown
+            const jsonMatch = cleanJson.match(/\{[\s\S]*\}/);
+            if (jsonMatch) cleanJson = jsonMatch[0];
+            const parsed = JSON.parse(cleanJson);
+            
+            currentData.standings = parsed.standings || [];
+            currentData.matches = parsed.matches || [];
+            currentData.topScorers = parsed.topScorers || [];
+            currentData.kpis = parsed.kpis || { teams: 20, round: 12, access: 4, releg: 4 };
+            
+            renderAllSections();
+        } catch (error) {
+            console.error('Falha web search:', error);
+            // Fallback com dados mock realistas mas indicando modo offline
+            currentData.standings = fallbackStandings();
+            currentData.matches = fallbackMatches();
+            currentData.topScorers = fallbackScorers();
+            currentData.kpis = { teams: 20, round: 14, access: 4, releg: 4 };
+            renderAllSections();
+            showToastError("Usando dados de cache/fallback. Claude web search indisponível momentaneamente.");
+        }
+    }
+
+    function fallbackStandings() {
+        return [
+            {pos:1, team:"Botafogo", points:31, played:14, wins:9, draws:4, losses:1, gf:24, ga:12, form:["V","V","E","V","V"]},
+            {pos:2, team:"Palmeiras", points:29, played:14, wins:9, draws:2, losses:3, gf:26, ga:13, form:["V","D","V","V","E"]},
+            {pos:3, team:"Flamengo", points:27, played:14, wins:8, draws:3, losses:3, gf:23, ga:11, form:["V","E","D","V","V"]},
+            {pos:4, team:"Fortaleza", points:26, played:14, wins:7, draws:5, losses:2, gf:18, ga:10, form:["E","V","V","V","E"]},
+            {pos:17, team:"Vitória", points:11, played:14, wins:2, draws:5, losses:7, gf:14, ga:24, form:["D","E","D","D","V"]},
+            {pos:18, team:"Atlético-GO", points:10, played:14, wins:2, draws:4, losses:8, gf:10, ga:25, form:["D","D","E","D","D"]}
+        ];
+    }
+    function fallbackMatches() {
+        return [
+            {home:"Botafogo", away:"Palmeiras", score:"2-2", status:"FINALIZADO", competition:"Série A", time:"Hoje 19:00"},
+            {home:"Flamengo", away:"São Paulo", score:null, status:"AO VIVO", competition:"Série A", time:"AO VIVO"},
+            {home:"Corinthians", away:"Cruzeiro", score:null, status:"AGENDADO", competition:"Série A", time:"20/04 18:30"}
+        ];
+    }
+    function fallbackScorers() {
+        return [{name:"Pedro", team:"Flamengo", goals:10, matches:14},{name:"Estêvão", team:"Palmeiras", goals:9, matches:13},{name:"Junior Santos", team:"Botafogo", goals:8, matches:14}];
+    }
+
+    function showToastError(msg) {
+        let toast = document.createElement('div');
+        toast.innerText = msg;
+        toast.style.position = 'fixed';
+        toast.style.bottom = '20px';
+        toast.style.left = '20px';
+        toast.style.backgroundColor = '#c62828';
+        toast.style.padding = '12px 20px';
+        toast.style.borderRadius = '40px';
+        toast.style.zIndex = 9999;
+        toast.style.fontSize='0.8rem';
+        document.body.appendChild(toast);
+        setTimeout(()=> toast.remove(), 4000);
+    }
+
+    function renderStandings() {
+        const container = document.getElementById('standingsContainer');
+        if (!currentData.standings.length) {
+            container.innerHTML = '<div class="error-fallback">Nenhum dado de classificação disponível no momento.</div>';
+            return;
+        }
+        const sorted = [...currentData.standings].sort((a,b)=> a.pos - b.pos);
+        const html = `
+            <table class="standings-table">
+                <thead><tr><th>Pos</th><th>Time</th><th>Pts</th><th>J</th><th>V/E/D</th><th>SG</th><th>Forma (últimos 5)</th><th>Situação</th></tr></thead>
+                <tbody>
+                    ${sorted.map(t => {
+                        const sg = (t.gf || t.goalsFor || 0) - (t.ga || t.goalsAgainst || 0);
+                        const formHtml = `<div class="form-badge">${(t.form || ['E','V','V','D','V']).map(res => `<span class="form-result ${res==='V'?'form-win':res==='E'?'form-draw':'form-loss'}">${res==='V'?'V':res==='E'?'E':'D'}</span>`).join('')}</div>`;
+                        let situacao = '';
+                        if(t.pos <= 4) situacao = '<span class="access">✅ G-4 (Libertadores)</span>';
+                        else if(t.pos >= 17) situacao = '<span class="relegation">⚠️ Z-4 (Rebaixamento)</span>';
+                        else situacao = '<span class="access" style="background:#555">🔵 Meio Tabela</span>';
+                        return `<tr><td>${t.pos}</td><td><strong>${t.team}</strong></td><td>${t.points || t.pts}</td><td>${t.played || t.jogos || 14}</td><td>${t.wins || 0}/${t.draws || 0}/${t.losses || 0}</td><td>${sg}</td><td>${formHtml}</td><td>${situacao}</td></tr>`;
+                    }).join('')}
+                </tbody>
+            </table>
+        `;
+        container.innerHTML = html;
+    }
+
+    function renderMatches() {
+        const container = document.getElementById('matchesContainer');
+        if (!currentData.matches.length) {
+            container.innerHTML = '<div class="error-fallback">Sem partidas recentes via web search.</div>';
+            return;
+        }
+        const matchesHtml = `<div class="grid-matches">${currentData.matches.map(m => {
+            let statusIcon = '';
+            let statusText = m.status;
+            if(m.status === 'AO VIVO' || (m.status && m.status.toUpperCase().includes('AO VIVO'))) {
+                statusIcon = '<span class="live-pulse"></span>';
+                statusText = 'AO VIVO';
+            }
+            const placar = m.score ? m.score : (m.status === 'AGENDADO' ? '--:--' : 'vs');
+            return `<div class="glass-card" style="padding: 16px;">
+                        <div style="display:flex; justify-content:space-between;"><span style="font-size:0.7rem;">🏆 ${m.competition || 'Brasileirão'}</span><span>${statusIcon} ${statusText}</span></div>
+                        <div style="font-size:1.3rem; display:flex; justify-content:space-between; margin:12px 0;">${m.home} ${placar} ${m.away}</div>
+                        <div style="font-size:0.7rem;">📅 ${m.time || 'Em breve'}</div>
+                    </div>`;
+        }).join('')}</div>`;
+        container.innerHTML = matchesHtml;
+    }
+
+    function renderScorers() {
+        const container = document.getElementById('topScorersContainer');
+        if (!currentData.topScorers.length) {
+            container.innerHTML = '<div class="error-fallback">Artilheiros não disponíveis.</div>';
+            return;
+        }
+        const maxGoals = Math.max(...currentData.topScorers.map(s => s.goals), 1);
+        const html = `<div style="display:flex; flex-direction:column; gap:16px;">${currentData.topScorers.map(s => {
+            const percent = (s.goals / maxGoals) * 100;
+            return `<div><div style="display:flex; justify-content:space-between;"><strong>${s.name}</strong> (${s.team}) <span>${s.goals} gols</span></div>
+                     <div class="progress-bar"><div class="progress-fill" style="width: ${percent}%;"></div></div></div>`;
+        }).join('')}</div>`;
+        container.innerHTML = html;
+    }
+
+    function renderKPIs() {
+        document.getElementById('teamsCount').innerText = currentData.kpis.teams || 20;
+        document.getElementById('currentRound').innerText = currentData.kpis.round || 12;
+        document.getElementById('accessZone').innerText = currentData.kpis.access || 4;
+        document.getElementById('relegZone').innerText = currentData.kpis.releg || 4;
+    }
+
+    function renderAllSections() {
+        renderKPIs();
+        renderStandings();
+        renderMatches();
+        renderScorers();
+    }
+
+    let autoRefreshInterval;
+    function startAutoRefresh() {
+        if(autoRefreshInterval) clearInterval(autoRefreshInterval);
+        autoRefreshInterval = setInterval(() => {
+            fetchBrazilianFootballData();
+        }, 5 * 60 * 1000);
+    }
+
+    document.getElementById('refreshBtn').addEventListener('click', () => {
+        fetchBrazilianFootballData();
+    });
+
+    // Inicialização: buscar dados e auto-refresh
+    fetchBrazilianFootballData();
+    startAutoRefresh();
+</script>
+</body>
+</html>
